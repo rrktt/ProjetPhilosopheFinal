@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Moniteur des philosophes</title>
+<style>
+  body { font-family: sans-serif; margin: 2rem; }
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #999; padding: .4rem .9rem; text-align: center; }
+  .EATING { background: #b6f2b6; } .HUNGRY { background: #ffd9a0; } .THINKING { background: #d6e6ff; }
+  .alert { color: #fff; background: #c0392b; padding: .5rem; margin: 1rem 0; display: none; }
+  .ok { color: #1b7a1b; }
+</style>
+</head>
+<body>
+<h1>Dîner des philosophes</h1>
+<div id="deadlock" class="alert">Interblocage probable : tous les philosophes ont faim et plus rien ne bouge.</div>
+<p>Violations d'exclusion mutuelle : <b id="violations">0</b> — événements reçus : <b id="total">0</b></p>
+<table>
+  <thead><tr><th>Philosophe</th><th>État</th><th>Repas</th><th>Horloge locale</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<h3>Derniers événements (ordre d'arrivée)</h3>
+<pre id="history"></pre>
+<script>
+async function refresh() {
+  try {
+    const d = await (await fetch('/dashboard')).json();
+    document.getElementById('violations').textContent = d.violations;
+    document.getElementById('total').textContent = d.totalEvents;
+    document.getElementById('deadlock').style.display = d.deadlockSuspected ? 'block' : 'none';
+    document.getElementById('rows').innerHTML = d.philosophers.map(p =>
+      `<tr class="${p.state}"><td>P${p.id}</td><td>${p.state}</td><td>${p.meals}</td><td>${p.lastClock}</td></tr>`).join('');
+    const h = await (await fetch('/history')).json();
+    document.getElementById('history').textContent = h.slice(-15).reverse()
+      .map(e => `P${e.philosopher} ${e.type} (horloge ${e.clock}) forks=${JSON.stringify(e.forks)}`).join('\n');
+  } catch (e) { /* moniteur injoignable */ }
+}
+setInterval(refresh, 1000); refresh();
+</script>
+</body>
+</html>
